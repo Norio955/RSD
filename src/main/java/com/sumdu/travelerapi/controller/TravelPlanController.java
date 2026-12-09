@@ -170,7 +170,7 @@ public class TravelPlanController {
     }
 
     @PostMapping("/{id}/locations")
-    @Transactional(isolation = Isolation.SERIALIZABLE)
+    @Transactional
     public ResponseEntity<?> addLocationToPlan(
             @PathVariable UUID id,
             @Valid @RequestBody Location location
