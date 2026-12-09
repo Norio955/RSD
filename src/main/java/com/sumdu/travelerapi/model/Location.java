@@ -11,7 +11,14 @@ import java.time.OffsetDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "locations")
+@Table(
+        name = "locations",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        columnNames = {"travel_plan_id", "visit_order"}
+                )
+        }
+)
 @Data
 public class Location {
     @Id

@@ -1,5 +1,6 @@
 package com.sumdu.travelerapi.controller;
 
+import org.springframework.transaction.annotation.Isolation;
 import com.sumdu.travelerapi.model.Location;
 import com.sumdu.travelerapi.model.TravelPlan;
 import com.sumdu.travelerapi.repository.LocationRepository;
@@ -42,6 +43,7 @@ public class TravelPlanController {
     }
 
     @PostMapping
+    @Transactional
     public ResponseEntity<?> createPlan(
             @Valid @RequestBody TravelPlan plan
     ) {
@@ -168,7 +170,7 @@ public class TravelPlanController {
     }
 
     @PostMapping("/{id}/locations")
-    @Transactional
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public ResponseEntity<?> addLocationToPlan(
             @PathVariable UUID id,
             @Valid @RequestBody Location location
