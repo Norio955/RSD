@@ -1,12 +1,20 @@
 spring:
   jackson:
     property-naming-strategy: SNAKE_CASE
-  datasource:
-    url: jdbc:postgresql://localhost:5432/travel_planner
-    username: postgres
-    password: 123123
+
   jpa:
+    open-in-view: false
     hibernate:
-      ddl-auto: update
+      ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        boot:
+          allow_jdbc_metadata_access: false
+
+sharding:
+  username: ${SHARD_DB_USER:postgres}
+  password: ${SHARD_DB_PASSWORD}
+
 server:
   port: 8080

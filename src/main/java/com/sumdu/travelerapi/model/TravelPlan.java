@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -25,7 +24,6 @@ import java.util.UUID;
 public class TravelPlan {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
     // Название обязательно, максимум 200 символов
@@ -42,7 +40,10 @@ public class TravelPlan {
 
     // Бюджет не может быть отрицательным
     // Максимум 8 цифр до точки и 2 после
-    @DecimalMin(value = "0.0", message = "Budget cannot be negative")
+    @DecimalMin(
+            value = "0.0",
+            message = "Budget cannot be negative"
+    )
     @Digits(
             integer = 8,
             fraction = 2,
@@ -61,9 +62,8 @@ public class TravelPlan {
 
     private Boolean isPublic;
 
-    // Hibernate самостоятельно управляет версией
+    // Версией управляет Hibernate
     @Version
-    @Min(value = 1, message = "Version must be positive")
     private Integer version;
 
     // Связанные локации
@@ -88,10 +88,6 @@ public class TravelPlan {
     // Установка начальных значений перед сохранением
     @PrePersist
     public void prePersist() {
-
-        if (this.version == null) {
-            this.version = 1;
-        }
 
         if (this.currency == null) {
             this.currency = "USD";

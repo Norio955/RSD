@@ -5,6 +5,7 @@ import com.sumdu.travelerapi.model.Location;
 import com.sumdu.travelerapi.model.TravelPlan;
 import com.sumdu.travelerapi.repository.LocationRepository;
 import com.sumdu.travelerapi.repository.TravelPlanRepository;
+import com.sumdu.travelerapi.service.TravelPlanService;
 
 import jakarta.validation.Valid;
 
@@ -26,13 +27,16 @@ public class TravelPlanController {
 
     private final TravelPlanRepository travelPlanRepository;
     private final LocationRepository locationRepository;
+    private final TravelPlanService travelPlanService;
 
     public TravelPlanController(
             TravelPlanRepository travelPlanRepository,
-            LocationRepository locationRepository
+            LocationRepository locationRepository,
+            TravelPlanService travelPlanService
     ) {
         this.travelPlanRepository = travelPlanRepository;
         this.locationRepository = locationRepository;
+        this.travelPlanService = travelPlanService;
     }
 
 
@@ -43,13 +47,10 @@ public class TravelPlanController {
     }
 
     @PostMapping
-    @Transactional
     public ResponseEntity<?> createPlan(
             @Valid @RequestBody TravelPlan plan
     ) {
-        plan.setVersion(1);
-
-        TravelPlan savedPlan = travelPlanRepository.save(plan);
+        TravelPlan savedPlan = travelPlanService.createPlan(plan);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -61,7 +62,7 @@ public class TravelPlanController {
             @PathVariable UUID id
     ) {
         Optional<TravelPlan> optionalPlan =
-                travelPlanRepository.findById(id);
+                travelPlanService.getPlanById(id);
 
         if (optionalPlan.isEmpty()) {
             return errorResponse(

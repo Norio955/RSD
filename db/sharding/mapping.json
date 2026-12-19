@@ -1,0 +1,18 @@
+{
+  "db_0": "jdbc:postgresql://postgres_00:5432/db_0",
+  "db_1": "jdbc:postgresql://postgres_00:5432/db_1",
+  "db_2": "jdbc:postgresql://postgres_00:5432/db_2",
+  "db_3": "jdbc:postgresql://postgres_00:5432/db_3",
+  "db_4": "jdbc:postgresql://postgres_01:5432/db_4",
+  "db_5": "jdbc:postgresql://postgres_01:5432/db_5",
+  "db_6": "jdbc:postgresql://postgres_01:5432/db_6",
+  "db_7": "jdbc:postgresql://postgres_01:5432/db_7",
+  "db_8": "jdbc:postgresql://postgres_02:5432/db_8",
+  "db_9": "jdbc:postgresql://postgres_02:5432/db_9",
+  "db_a": "jdbc:postgresql://postgres_02:5432/db_a",
+  "db_b": "jdbc:postgresql://postgres_02:5432/db_b",
+  "db_c": "jdbc:postgresql://postgres_03:5432/db_c",
+  "db_d": "jdbc:postgresql://postgres_03:5432/db_d",
+  "db_e": "jdbc:postgresql://postgres_03:5432/db_e",
+  "db_f": "jdbc:postgresql://postgres_03:5432/db_f"
+}
