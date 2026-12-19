@@ -1,7 +1,9 @@
 package com.sumdu.travelerapi.config;
 
+import com.sumdu.travelerapi.sharding.ShardMappingLoader;
 import com.sumdu.travelerapi.sharding.ShardRoutingDataSource;
 import com.zaxxer.hikari.HikariDataSource;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -22,18 +24,16 @@ public class ShardingDataSourceConfig {
 
     @Bean
     @Primary
-    public DataSource dataSource() {
-
+    public DataSource dataSource(
+            ShardMappingLoader mappingLoader
+    ) {
         Map<Object, Object> dataSources = new HashMap<>();
 
-        for (int i = 0; i < 16; i++) {
-            String hex = Integer.toHexString(i);
-            String shard = "db_" + hex;
+        for (Map.Entry<String, String> entry :
+                mappingLoader.getMapping().entrySet()) {
 
-            int port = 5540 + (i / 4);
-
-            String url = "jdbc:postgresql://127.0.0.1:"
-                    + port + "/" + shard;
+            String shard = entry.getKey();
+            String url = entry.getValue();
 
             HikariDataSource hikari = new HikariDataSource();
 
@@ -54,10 +54,7 @@ public class ShardingDataSourceConfig {
                 new ShardRoutingDataSource();
 
         routingDataSource.setTargetDataSources(dataSources);
-
-        // Запрещаем переключение на случайную базу.
         routingDataSource.setLenientFallback(false);
-
         routingDataSource.afterPropertiesSet();
 
         return routingDataSource;
