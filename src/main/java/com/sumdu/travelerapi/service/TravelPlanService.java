@@ -146,4 +146,26 @@ public class TravelPlanService {
                 }
         );
     }
+
+    public boolean deletePlan(UUID id) {
+
+        String shard = ShardResolver.resolve(id);
+
+        return shardExecutor.execute(
+                shard,
+                () -> {
+                    Optional<TravelPlan> optionalPlan =
+                            travelPlanRepository.findById(id);
+
+                    if (optionalPlan.isEmpty()) {
+                        return false;
+                    }
+
+                    travelPlanRepository.delete(optionalPlan.get());
+                    travelPlanRepository.flush();
+
+                    return true;
+                }
+        );
+    }
 }

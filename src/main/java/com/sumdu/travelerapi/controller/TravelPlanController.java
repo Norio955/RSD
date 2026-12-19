@@ -117,20 +117,18 @@ public class TravelPlanController {
         }
     }
 
-    // Пока не адаптирован к шардингу
     @DeleteMapping("/{id}")
-    @Transactional
     public ResponseEntity<?> deletePlan(
             @PathVariable UUID id
     ) {
-        if (!travelPlanRepository.existsById(id)) {
+        boolean deleted = travelPlanService.deletePlan(id);
+
+        if (!deleted) {
             return errorResponse(
                     HttpStatus.NOT_FOUND,
                     "Travel plan not found"
             );
         }
-
-        travelPlanRepository.deleteById(id);
 
         return ResponseEntity.noContent().build();
     }
