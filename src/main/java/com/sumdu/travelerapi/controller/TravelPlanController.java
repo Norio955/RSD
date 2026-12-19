@@ -5,6 +5,7 @@ import com.sumdu.travelerapi.model.TravelPlan;
 import com.sumdu.travelerapi.repository.LocationRepository;
 import com.sumdu.travelerapi.repository.TravelPlanRepository;
 import com.sumdu.travelerapi.service.TravelPlanService;
+import com.sumdu.travelerapi.service.LocationService;
 
 import jakarta.validation.Valid;
 
@@ -27,15 +28,18 @@ public class TravelPlanController {
     private final TravelPlanRepository travelPlanRepository;
     private final LocationRepository locationRepository;
     private final TravelPlanService travelPlanService;
+    private final LocationService locationService;
 
     public TravelPlanController(
             TravelPlanRepository travelPlanRepository,
             LocationRepository locationRepository,
-            TravelPlanService travelPlanService
+            TravelPlanService travelPlanService,
+            LocationService locationService
     ) {
         this.travelPlanRepository = travelPlanRepository;
         this.locationRepository = locationRepository;
         this.travelPlanService = travelPlanService;
+        this.locationService = locationService;
     }
 
     @GetMapping
@@ -151,6 +155,69 @@ public class TravelPlanController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(result.get());
+    }
+
+    @PutMapping("/{planId}/locations/{locationId}")
+    public ResponseEntity<?> updateLocation(
+            @PathVariable UUID planId,
+            @PathVariable UUID locationId,
+            @Valid @RequestBody Location updatedLocation
+    ) {
+        if (updatedLocation.getVersion() == null ||
+                updatedLocation.getVersion() < 0) {
+            return errorResponse(
+                    HttpStatus.BAD_REQUEST,
+                    "Validation error: Version is required and must be non-negative"
+            );
+        }
+
+        try {
+            Optional<Location> result =
+                    locationService.updateLocation(
+                            planId,
+                            locationId,
+                            updatedLocation
+                    );
+
+            if (result.isEmpty()) {
+                return errorResponse(
+                        HttpStatus.NOT_FOUND,
+                        "Location not found in this travel plan"
+                );
+            }
+
+            return ResponseEntity.ok(result.get());
+
+        } catch (ObjectOptimisticLockingFailureException ex) {
+            return errorResponse(
+                    HttpStatus.CONFLICT,
+                    "Conflict: Location was modified by another user"
+            );
+
+        } catch (IllegalArgumentException ex) {
+            return errorResponse(
+                    HttpStatus.BAD_REQUEST,
+                    "Validation error: " + ex.getMessage()
+            );
+        }
+    }
+
+    @DeleteMapping("/{planId}/locations/{locationId}")
+    public ResponseEntity<?> deleteLocation(
+            @PathVariable UUID planId,
+            @PathVariable UUID locationId
+    ) {
+        boolean deleted =
+                locationService.deleteLocation(planId, locationId);
+
+        if (!deleted) {
+            return errorResponse(
+                    HttpStatus.NOT_FOUND,
+                    "Location not found in this travel plan"
+            );
+        }
+
+        return ResponseEntity.noContent().build();
     }
 
     private ResponseEntity<Map<String, String>> errorResponse(
