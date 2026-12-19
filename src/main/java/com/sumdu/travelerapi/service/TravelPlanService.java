@@ -5,6 +5,7 @@ import com.sumdu.travelerapi.repository.TravelPlanRepository;
 import com.sumdu.travelerapi.sharding.ShardExecutor;
 import com.sumdu.travelerapi.sharding.ShardResolver;
 
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -26,17 +27,14 @@ public class TravelPlanService {
 
     public TravelPlan createPlan(TravelPlan plan) {
 
-        // Новый UUID создаётся до выбора базы
         UUID id = UUID.randomUUID();
         plan.setId(id);
 
-        // Версией управляет Hibernate
+        // Версию назначает Hibernate
         plan.setVersion(null);
 
-        // Определяем shard по последнему символу UUID
         String shard = ShardResolver.resolve(id);
 
-        // Открываем транзакцию в выбранном shard
         return shardExecutor.execute(
                 shard,
                 () -> travelPlanRepository.saveAndFlush(plan)
@@ -53,11 +51,98 @@ public class TravelPlanService {
                     Optional<TravelPlan> result =
                             travelPlanRepository.findById(id);
 
-                    result.ifPresent(plan -> {
-                        plan.getLocations().size();
-                    });
+                    result.ifPresent(plan ->
+                            plan.getLocations().size()
+                    );
 
                     return result;
+                }
+        );
+    }
+
+    public Optional<TravelPlan> updatePlan(
+            UUID id,
+            TravelPlan updatedPlan
+    ) {
+
+        String shard = ShardResolver.resolve(id);
+
+        return shardExecutor.execute(
+                shard,
+                () -> {
+
+                    Optional<TravelPlan> optionalPlan =
+                            travelPlanRepository.findById(id);
+
+                    if (optionalPlan.isEmpty()) {
+                        return Optional.empty();
+                    }
+
+                    TravelPlan existingPlan = optionalPlan.get();
+
+                    // Проверяем optimistic locking
+                    if (!updatedPlan.getVersion()
+                            .equals(existingPlan.getVersion())) {
+
+                        throw new ObjectOptimisticLockingFailureException(
+                                TravelPlan.class,
+                                id
+                        );
+                    }
+
+                    existingPlan.setTitle(updatedPlan.getTitle());
+
+                    if (updatedPlan.getDescription() != null) {
+                        existingPlan.setDescription(
+                                updatedPlan.getDescription()
+                        );
+                    }
+
+                    if (updatedPlan.getStartDate() != null) {
+                        existingPlan.setStartDate(
+                                updatedPlan.getStartDate()
+                        );
+                    }
+
+                    if (updatedPlan.getEndDate() != null) {
+                        existingPlan.setEndDate(
+                                updatedPlan.getEndDate()
+                        );
+                    }
+
+                    if (updatedPlan.getBudget() != null) {
+                        existingPlan.setBudget(
+                                updatedPlan.getBudget()
+                        );
+                    }
+
+                    if (updatedPlan.getCurrency() != null) {
+                        existingPlan.setCurrency(
+                                updatedPlan.getCurrency()
+                        );
+                    }
+
+                    if (updatedPlan.getIsPublic() != null) {
+                        existingPlan.setIsPublic(
+                                updatedPlan.getIsPublic()
+                        );
+                    }
+
+                    if (!existingPlan.isDateRangeValid()) {
+                        throw new IllegalArgumentException(
+                                "End date cannot be before start date"
+                        );
+                    }
+
+                    TravelPlan savedPlan =
+                            travelPlanRepository.saveAndFlush(
+                                    existingPlan
+                            );
+
+                    // Загружаем locations до закрытия транзакции
+                    savedPlan.getLocations().size();
+
+                    return Optional.of(savedPlan);
                 }
         );
     }

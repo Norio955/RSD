@@ -1,6 +1,5 @@
 package com.sumdu.travelerapi.controller;
 
-import org.springframework.transaction.annotation.Isolation;
 import com.sumdu.travelerapi.model.Location;
 import com.sumdu.travelerapi.model.TravelPlan;
 import com.sumdu.travelerapi.repository.LocationRepository;
@@ -39,7 +38,6 @@ public class TravelPlanController {
         this.travelPlanService = travelPlanService;
     }
 
-
     @GetMapping
     public ResponseEntity<List<TravelPlan>> getAllPlans() {
         List<TravelPlan> plans = travelPlanRepository.findAll();
@@ -50,7 +48,8 @@ public class TravelPlanController {
     public ResponseEntity<?> createPlan(
             @Valid @RequestBody TravelPlan plan
     ) {
-        TravelPlan savedPlan = travelPlanService.createPlan(plan);
+        TravelPlan savedPlan =
+                travelPlanService.createPlan(plan);
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -75,84 +74,50 @@ public class TravelPlanController {
     }
 
     @PutMapping("/{id}")
-    @Transactional
     public ResponseEntity<?> updatePlan(
             @PathVariable UUID id,
             @Valid @RequestBody TravelPlan updatedPlan
     ) {
-        // Проверяем наличие версии
+
         if (updatedPlan.getVersion() == null ||
-                updatedPlan.getVersion() < 1) {
+                updatedPlan.getVersion() < 0) {
 
             return errorResponse(
                     HttpStatus.BAD_REQUEST,
-                    "Validation error: Version is required and must be positive"
+                    "Validation error: Version is required and must be non-negative"
             );
         }
 
-        Optional<TravelPlan> optionalPlan =
-                travelPlanRepository.findById(id);
+        try {
+            Optional<TravelPlan> result =
+                    travelPlanService.updatePlan(id, updatedPlan);
 
-        if (optionalPlan.isEmpty()) {
+            if (result.isEmpty()) {
+                return errorResponse(
+                        HttpStatus.NOT_FOUND,
+                        "Travel plan not found"
+                );
+            }
+
+            return ResponseEntity.ok(result.get());
+
+        } catch (ObjectOptimisticLockingFailureException ex) {
+
             return errorResponse(
-                    HttpStatus.NOT_FOUND,
-                    "Travel plan not found"
+                    HttpStatus.CONFLICT,
+                    "Conflict: Travel plan was modified by another user"
             );
-        }
 
-        TravelPlan existingPlan = optionalPlan.get();
+        } catch (IllegalArgumentException ex) {
 
-        // Проверка optimistic locking
-        if (!updatedPlan.getVersion().equals(existingPlan.getVersion())) {
-            throw new ObjectOptimisticLockingFailureException(
-                    TravelPlan.class,
-                    id
-            );
-        }
-
-        // Обновление полей
-        existingPlan.setTitle(updatedPlan.getTitle());
-
-        if (updatedPlan.getDescription() != null) {
-            existingPlan.setDescription(updatedPlan.getDescription());
-        }
-
-        if (updatedPlan.getStartDate() != null) {
-            existingPlan.setStartDate(updatedPlan.getStartDate());
-        }
-
-        if (updatedPlan.getEndDate() != null) {
-            existingPlan.setEndDate(updatedPlan.getEndDate());
-        }
-
-        if (updatedPlan.getBudget() != null) {
-            existingPlan.setBudget(updatedPlan.getBudget());
-        }
-
-        if (updatedPlan.getCurrency() != null) {
-            existingPlan.setCurrency(updatedPlan.getCurrency());
-        }
-
-        if (updatedPlan.getIsPublic() != null) {
-            existingPlan.setIsPublic(updatedPlan.getIsPublic());
-        }
-
-        // Проверка дат
-        if (!existingPlan.isDateRangeValid()) {
             return errorResponse(
                     HttpStatus.BAD_REQUEST,
-                    "Validation error: End date cannot be before start date"
+                    "Validation error: " + ex.getMessage()
             );
         }
-
-        // Сохраняем изменения.
-        // Hibernate самостоятельно увеличивает @Version.
-        TravelPlan savedPlan =
-                travelPlanRepository.save(existingPlan);
-
-        return ResponseEntity.ok(savedPlan);
     }
 
+    // Пока не адаптирован к шардингу
     @DeleteMapping("/{id}")
     @Transactional
     public ResponseEntity<?> deletePlan(
@@ -170,6 +135,7 @@ public class TravelPlanController {
         return ResponseEntity.noContent().build();
     }
 
+    // Пока не адаптирован к шардингу
     @PostMapping("/{id}/locations")
     @Transactional
     public ResponseEntity<?> addLocationToPlan(
@@ -188,16 +154,13 @@ public class TravelPlanController {
 
         TravelPlan plan = optionalPlan.get();
 
-        // Привязываем локацию к поездке
         location.setTravelPlan(plan);
 
-        // Определяем следующий порядковый номер
         int nextOrder = (int)
                 locationRepository.countByTravelPlan_Id(id) + 1;
 
         location.setVisitOrder(nextOrder);
 
-        // Сохраняем локацию
         Location savedLocation =
                 locationRepository.save(location);
 
@@ -211,7 +174,6 @@ public class TravelPlanController {
             String message
     ) {
         Map<String, String> error = new HashMap<>();
-
         error.put("error", message);
 
         return ResponseEntity
