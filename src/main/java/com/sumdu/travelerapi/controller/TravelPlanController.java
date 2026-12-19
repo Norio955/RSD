@@ -44,7 +44,9 @@ public class TravelPlanController {
 
     @GetMapping
     public ResponseEntity<List<TravelPlan>> getAllPlans() {
-        List<TravelPlan> plans = travelPlanRepository.findAll();
+
+        List<TravelPlan> plans = travelPlanService.getAllPlans();
+
         return ResponseEntity.ok(plans);
     }
 

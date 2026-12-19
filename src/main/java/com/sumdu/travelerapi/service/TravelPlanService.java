@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class TravelPlanService {
@@ -205,5 +207,34 @@ public class TravelPlanService {
                     return Optional.of(saved);
                 }
         );
+    }
+
+    public List<TravelPlan> getAllPlans() {
+
+        List<TravelPlan> allPlans = new ArrayList<>();
+
+        for (int i = 0; i < 16; i++) {
+
+            String shard = "db_" + Integer.toHexString(i);
+
+            List<TravelPlan> shardPlans = shardExecutor.execute(
+                    shard,
+                    () -> {
+                        List<TravelPlan> plans =
+                                travelPlanRepository.findAll();
+
+                        // Загружаем locations внутри транзакции
+                        for (TravelPlan plan : plans) {
+                            plan.getLocations().size();
+                        }
+
+                        return plans;
+                    }
+            );
+
+            allPlans.addAll(shardPlans);
+        }
+
+        return allPlans;
     }
 }

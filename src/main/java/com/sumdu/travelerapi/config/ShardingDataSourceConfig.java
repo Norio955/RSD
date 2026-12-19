@@ -30,9 +30,9 @@ public class ShardingDataSourceConfig {
             String hex = Integer.toHexString(i);
             String shard = "db_" + hex;
 
-            int port = 5432 + (i / 4);
+            int port = 5540 + (i / 4);
 
-            String url = "jdbc:postgresql://localhost:"
+            String url = "jdbc:postgresql://127.0.0.1:"
                     + port + "/" + shard;
 
             HikariDataSource hikari = new HikariDataSource();

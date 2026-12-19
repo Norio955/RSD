@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       SHARD_DATABASES: db_0,db_1,db_2,db_3
     ports:
-      - "5432:5432"
+      - "5540:5432"
     volumes:
       - pg00_data:/var/lib/postgresql/data
       - ./db/sharding/init:/docker-entrypoint-initdb.d:ro
@@ -23,7 +23,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       SHARD_DATABASES: db_4,db_5,db_6,db_7
     ports:
-      - "5433:5432"
+      - "5541:5432"
     volumes:
       - pg01_data:/var/lib/postgresql/data
       - ./db/sharding/init:/docker-entrypoint-initdb.d:ro
@@ -40,7 +40,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       SHARD_DATABASES: db_8,db_9,db_a,db_b
     ports:
-      - "5434:5432"
+      - "5542:5432"
     volumes:
       - pg02_data:/var/lib/postgresql/data
       - ./db/sharding/init:/docker-entrypoint-initdb.d:ro
@@ -57,7 +57,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       SHARD_DATABASES: db_c,db_d,db_e,db_f
     ports:
-      - "5435:5432"
+      - "5543:5432"
     volumes:
       - pg03_data:/var/lib/postgresql/data
       - ./db/sharding/init:/docker-entrypoint-initdb.d:ro
