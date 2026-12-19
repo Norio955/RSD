@@ -133,38 +133,24 @@ public class TravelPlanController {
         return ResponseEntity.noContent().build();
     }
 
-    // Пока не адаптирован к шардингу
     @PostMapping("/{id}/locations")
-    @Transactional
     public ResponseEntity<?> addLocationToPlan(
             @PathVariable UUID id,
             @Valid @RequestBody Location location
     ) {
-        Optional<TravelPlan> optionalPlan =
-                travelPlanRepository.findById(id);
+        Optional<Location> result =
+                travelPlanService.addLocationToPlan(id, location);
 
-        if (optionalPlan.isEmpty()) {
+        if (result.isEmpty()) {
             return errorResponse(
                     HttpStatus.NOT_FOUND,
                     "Travel plan not found"
             );
         }
 
-        TravelPlan plan = optionalPlan.get();
-
-        location.setTravelPlan(plan);
-
-        int nextOrder = (int)
-                locationRepository.countByTravelPlan_Id(id) + 1;
-
-        location.setVisitOrder(nextOrder);
-
-        Location savedLocation =
-                locationRepository.save(location);
-
         return ResponseEntity
                 .status(HttpStatus.CREATED)
-                .body(savedLocation);
+                .body(result.get());
     }
 
     private ResponseEntity<Map<String, String>> errorResponse(

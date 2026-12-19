@@ -4,6 +4,8 @@ import com.sumdu.travelerapi.model.TravelPlan;
 import com.sumdu.travelerapi.repository.TravelPlanRepository;
 import com.sumdu.travelerapi.sharding.ShardExecutor;
 import com.sumdu.travelerapi.sharding.ShardResolver;
+import com.sumdu.travelerapi.model.Location;
+import com.sumdu.travelerapi.repository.LocationRepository;
 
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
@@ -16,13 +18,16 @@ public class TravelPlanService {
 
     private final TravelPlanRepository travelPlanRepository;
     private final ShardExecutor shardExecutor;
+    private final LocationRepository locationRepository;
 
     public TravelPlanService(
             TravelPlanRepository travelPlanRepository,
-            ShardExecutor shardExecutor
+            ShardExecutor shardExecutor,
+            LocationRepository locationRepository
     ) {
         this.travelPlanRepository = travelPlanRepository;
         this.shardExecutor = shardExecutor;
+        this.locationRepository = locationRepository;
     }
 
     public TravelPlan createPlan(TravelPlan plan) {
@@ -165,6 +170,39 @@ public class TravelPlanService {
                     travelPlanRepository.flush();
 
                     return true;
+                }
+        );
+    }
+
+    public Optional<Location> addLocationToPlan(
+            UUID planId,
+            Location location
+    ) {
+        String shard = ShardResolver.resolve(planId);
+
+        return shardExecutor.execute(
+                shard,
+                () -> {
+                    Optional<TravelPlan> optionalPlan =
+                            travelPlanRepository.findById(planId);
+
+                    if (optionalPlan.isEmpty()) {
+                        return Optional.empty();
+                    }
+
+                    TravelPlan plan = optionalPlan.get();
+
+                    location.setTravelPlan(plan);
+
+                    int nextOrder = (int)
+                            locationRepository.countByTravelPlan_Id(planId) + 1;
+
+                    location.setVisitOrder(nextOrder);
+
+                    Location saved =
+                            locationRepository.saveAndFlush(location);
+
+                    return Optional.of(saved);
                 }
         );
     }
