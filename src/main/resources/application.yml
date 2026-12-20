@@ -15,8 +15,8 @@ spring:
 sharding:
   username: ${SHARD_DB_USER:postgres}
   password: ${SHARD_DB_PASSWORD}
-  mapping-file: ${SHARD_MAPPING_FILE:db/sharding/mapping.json}
-  host-mode: ${SHARD_HOST_MODE:local}
+  registry:
+    url: ${SHARD_REGISTRY_URL:jdbc:postgresql://127.0.0.1:5544/shard_registry}
 
 server:
   port: 8080

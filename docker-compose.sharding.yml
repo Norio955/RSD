@@ -67,8 +67,25 @@ services:
       timeout: 5s
       retries: 5
 
+  shard_registry:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: shard_registry
+    ports:
+      - "5544:5432"
+    volumes:
+      - shard_registry_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d shard_registry"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   pg00_data:
   pg01_data:
   pg02_data:
   pg03_data:
+  shard_registry_data:

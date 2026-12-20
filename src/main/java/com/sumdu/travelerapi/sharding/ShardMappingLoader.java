@@ -1,13 +1,13 @@
 package com.sumdu.travelerapi.sharding;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -17,60 +17,60 @@ public class ShardMappingLoader {
     private final Map<String, String> mapping;
 
     public ShardMappingLoader(
-            ObjectMapper objectMapper,
-            @Value("${sharding.mapping-file}") String mappingFile,
-            @Value("${sharding.host-mode:local}") String hostMode
-    ) throws IOException {
+            @Value("${sharding.registry.url}") String registryUrl,
+            @Value("${sharding.username}") String username,
+            @Value("${sharding.password}") String password
+    ) throws SQLException {
 
-        Path path = Path.of(mappingFile);
+        Map<String, String> loaded = new HashMap<>();
 
-        try (var input = Files.newInputStream(path)) {
-            Map<String, String> loaded = objectMapper.readValue(
-                    input,
-                    new TypeReference<Map<String, String>>() {}
+        String sql = """
+                SELECT shard_key, jdbc_url
+                FROM public.shard_mapping
+                ORDER BY shard_key
+                """;
+
+        try (Connection connection =
+                     DriverManager.getConnection(
+                             registryUrl, username, password);
+             PreparedStatement statement =
+                     connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+                String shard = result.getString("shard_key");
+                String url = result.getString("jdbc_url");
+
+                if (loaded.putIfAbsent(shard, url) != null) {
+                    throw new IllegalStateException(
+                            "Duplicate shard: " + shard
+                    );
+                }
+            }
+        }
+
+        if (loaded.size() != 16) {
+            throw new IllegalStateException(
+                    "Expected 16 shards, found " + loaded.size()
             );
+        }
 
-            if (loaded == null || loaded.size() != 16) {
+        for (int i = 0; i < 16; i++) {
+            String shard = "db_" + Integer.toHexString(i);
+
+            if (!loaded.containsKey(shard)
+                    || loaded.get(shard).isBlank()) {
                 throw new IllegalStateException(
-                        "Expected exactly 16 shard mappings"
+                        "Missing mapping for " + shard
                 );
             }
-
-            Map<String, String> result = new HashMap<>();
-
-            for (int i = 0; i < 16; i++) {
-                String shard = "db_" + Integer.toHexString(i);
-                String url = loaded.get(shard);
-
-                if (url == null || url.isBlank()) {
-                    throw new IllegalStateException(
-                            "Missing JDBC URL for " + shard
-                    );
-                }
-
-                if ("local".equals(hostMode)) {
-                    String server = String.format(
-                            "postgres_%02d",
-                            i / 4
-                    );
-
-                    int port = 5540 + i / 4;
-
-                    url = url.replace(
-                            server + ":5432",
-                            "127.0.0.1:" + port
-                    );
-                } else if (!"docker".equals(hostMode)) {
-                    throw new IllegalArgumentException(
-                            "Unsupported host mode: " + hostMode
-                    );
-                }
-
-                result.put(shard, url);
-            }
-
-            this.mapping = Map.copyOf(result);
         }
+
+        this.mapping = Map.copyOf(loaded);
+
+        System.out.println(
+                "Shard registry loaded successfully: 16 mappings"
+        );
     }
 
     public Map<String, String> getMapping() {
