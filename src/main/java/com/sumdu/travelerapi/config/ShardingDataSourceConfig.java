@@ -3,6 +3,9 @@ package com.sumdu.travelerapi.config;
 import com.sumdu.travelerapi.sharding.ShardMappingLoader;
 import com.sumdu.travelerapi.sharding.ShardRoutingDataSource;
 import com.zaxxer.hikari.HikariDataSource;
+import com.zaxxer.hikari.metrics.micrometer.MicrometerMetricsTrackerFactory;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -25,9 +28,13 @@ public class ShardingDataSourceConfig {
     @Bean
     @Primary
     public DataSource dataSource(
-            ShardMappingLoader mappingLoader
+            ShardMappingLoader mappingLoader,
+            MeterRegistry meterRegistry
     ) {
         Map<Object, Object> dataSources = new HashMap<>();
+
+        MicrometerMetricsTrackerFactory metricsFactory =
+                new MicrometerMetricsTrackerFactory(meterRegistry);
 
         for (Map.Entry<String, String> entry :
                 mappingLoader.getMapping().entrySet()) {
@@ -46,6 +53,9 @@ public class ShardingDataSourceConfig {
             hikari.setMaximumPoolSize(5);
             hikari.setMinimumIdle(0);
             hikari.setConnectionTimeout(5000);
+
+            // Register this shard's pool with Micrometer
+            hikari.setMetricsTrackerFactory(metricsFactory);
 
             dataSources.put(shard, hikari);
         }
