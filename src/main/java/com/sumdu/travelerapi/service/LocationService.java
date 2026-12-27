@@ -96,10 +96,7 @@ public class LocationService {
                 );
             }
 
-            Location saved =
-                    locationRepository.saveAndFlush(existing);
-
-            return Optional.of(saved);
+            return Optional.of(existing);
         });
     }
 
